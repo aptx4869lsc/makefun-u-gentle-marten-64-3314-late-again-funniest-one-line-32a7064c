@@ -13,108 +13,121 @@ function readInput(name: string): string {
   return '';
 }
 
-function fnv1a(s: string): number {
+function readSeed(): string {
+  const seed = readInput('seed.txt').trim();
+  if (seed) return seed;
+  const names = readInput('names.txt');
+  if (names) {
+    const first = names.split(/\r?\n/).find(l => l.trim());
+    if (first) return first.trim();
+  }
+  return 'late-again-default';
+}
+
+function fnv1a(str: string): number {
   let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
 }
 
-const TEMPLATES = [
-  'I would have been on time, but my coffee filed for overtime.',
-  'Traffic was so bad even the GPS filed a complaint.',
-  'My alarm clock is on strike for better working conditions.',
-  'I got lost in a parallel universe where deadlines are optional.',
-  'My shoes were in a meeting that ran over.',
-  'The sunrise was so distracting I missed my own alarm.',
-  'My cat sat on my keys and refused to negotiate.',
-  'I was abducted by aliens who also thought I was late.',
-  'My phone died at the exact moment of truth.',
-  'I was rehearsing my dramatic entrance and lost track of time.',
-  'The elevator was meditating and refused to open.',
-  'My bus was late, so I was doubly justified in being late.',
-  'I tripped over my own ambition and had to reconsider.',
-  'My toaster burned my toast and my schedule.',
-  'I was arguing with a vending machine and lost.',
+const TEMPLATES: string[] = [
+  'My dog ate my homework, but he is on a strict diet now.',
+  'I was abducted by aliens who only wanted to discuss my spreadsheet skills.',
+  'Traffic was so bad I considered walking, then remembered I have no legs.',
+  'My alarm clock is on strike, and honestly, I respect its decision.',
+  'I overslept because my dreams were unionizing for better nap conditions.',
+  'The bus was late, so I was late, so the bus was late again.',
+  'I got lost in a maze designed by a very confusing architect.',
+  'My phone died at 1%, which is the worst possible time for a phone.',
+  'I was rehearsing my acceptance speech and lost track of time.',
+  'The coffee machine filed a formal complaint and I had to mediate.',
+  'I was hit by a rogue pigeon with a very aggressive flight path.',
+  'My GPS thought I was a submarine and gave me very aquatic directions.',
+  'I was in a staring contest with my cat and, regrettably, lost.',
+  'The elevator was playing hide and seek and did not find me.',
+  'I was busy explaining to a Roomba why it should not vacuum my socks.',
+  'My shoelaces were tied together in a knot of existential despair.',
+  'I was trapped in a meeting about meetings about meetings.',
+  'The sun was in my eyes, which is a very personal attack from the sun.',
+  'I was debugging my life and found a very confusing error.',
+  'My keys were in the other coat, the one I did not wear today.',
+  'I was abducted by a very polite llama who insisted on a schedule.',
+  'The vending machine ate my money and my faith in humanity.',
+  'I was writing a very important email to my future self.',
+  'My brain decided to update itself at the worst possible moment.',
+  'I was waiting for the WiFi to load, which is basically waiting for God.',
+  'The dog needed a walk, the cat needed food, the fish needed a lawyer.',
+  'I was practicing my dramatic entrance and overshot the timing.',
+  'My umbrella inverted itself in a act of meteorological betrayal.',
+  'I was in a line so long it had its own zip code and government.',
   'The moon was unusually bright and I stopped to appreciate it.',
-  'My socks disappeared in the dryer and took my motivation.',
-  'I was writing a very important text that turned out to be nothing.',
-  'My umbrella opened indoors and cursed the whole day.',
-  'I was trying to parallel park a thought and got stuck.',
-  'My houseplant needed urgent emotional support.',
-  'I was watching a squirrel plan its retirement.',
-  'My shoelace tied itself in a knot of existential dread.',
-  'I was waiting for a WiFi password that never came.',
-  'My mirror showed me a better version of me who was on time.',
-  'I was negotiating with a mosquito for my own blood.',
-  'My keys were in the freezer because I panicked.',
-  'I was trying to remember if I was early or late and chose late.',
-  'My brain downloaded an update at the worst possible moment.',
-  'I was standing in line behind a man deciding between two identical cereals.',
-  'My GPS took me on a scenic tour of my own neighborhood.',
-  'I was trying to untangle my earbuds and achieved zen instead.',
-  'My toast said jump and I said how high, then burned.',
-  'I was having a deep conversation with my goldfish.',
-  'My car made a sound only dogs could hear.',
-  'I was practicing my acceptance speech for an award I am not late for.',
-  'My phone was updating and decided to do it at 7:59.',
-  'I was stopped by a very philosophical pigeon.',
-  'My brain was buffering at the worst possible moment.',
-  'I was trying to find my glasses which were on my head.',
-  'My day started with a bang and nothing since has matched it.',
-  'I was trying to remember why I walked into this room.',
-  'My coffee was too hot, then too cold, then gone.',
-  'I was watching a cloud that looked exactly like my boss.',
-  'My shoes were arguing about which direction to go.',
-  'I was trying to teach my cat that mornings are for humans.',
-  'My brain decided 8am was a myth invented by early risers.',
-  'I was standing too close to a microwave and forgot time.',
-  'My alarm was playing a song I could not stop dancing to.',
-  'I was trying to parallel park a dream and got stuck.',
-  'My keys were in the pocket of the jacket I am not wearing.',
-  'I was having a very important conversation with my reflection.',
-  'My brain needed a coffee before it could start the day.',
-  'I was trying to remember if I locked the door and could not.',
-  'My shoes were tied together by a well-meaning toddler.',
-  'I was watching a sunrise that was clearly not going anywhere.',
-  'My phone was at 1% and I could not find the charger.',
-  'I was trying to decide if today was a weekday or a weekend.',
-  'My brain was in sleep mode and forgot to wake up.',
-  'I was standing behind a man who paid with exact change.',
-  'My toast was perfect and I had to start over.',
-  'I was trying to remember the name of a song I already know.',
-  'My keys were in the other jacket, the one I left at home.',
-  'I was watching a dog decide which fire hydrant was the one.',
-  'My brain needed a restart and I did not have the password.',
-  'I was trying to parallel park a memory and got stuck.',
-  'My alarm was playing a song I could not stop dancing to.',
-  'I was standing in line behind a man who had questions.',
-  'My coffee was too hot, then too cold, then gone.',
-  'I was watching a cloud that looked exactly like my boss.',
-  'My shoes were arguing about which direction to go.',
-  'I was trying to teach my cat that mornings are for humans.',
-  'My brain decided 8am was a myth invented by early risers.',
-  'I was standing too close to a microwave and forgot time.',
-  'My alarm was playing a song I could not stop dancing to.',
-  'I was trying to parallel park a dream and got stuck.',
-  'My keys were in the pocket of the jacket I am not wearing.',
-  'I was having a very important conversation with my reflection.',
-  'My brain needed a coffee before it could start the day.',
-  'I was trying to remember if I locked the door and could not.',
-  'My shoes were tied together by a well-meaning toddler.',
-  'I was watching a sunrise that was clearly not going anywhere.',
-  'My phone was at 1% and I could not find the charger.',
-  'I was trying to decide if today was a weekday or a weekend.',
-  'My brain was in sleep mode and forgot to wake up.',
-  'I was standing behind a man who paid with exact change.',
-  'My toast was perfect and I had to start over.',
-  'I was trying to remember the name of a song I already know.',
-  'My keys were in the other jacket, the one I left at home.',
-  'I was watching a dog decide which fire hydrant was the one.',
-  'My brain needed a restart and I did not have the password.',
-  'I was trying to parallel park a memory and got stuck.',
+  'I was teaching my goldfish to code and it was going well.',
+  'My bed and I have a very healthy relationship and I honored it.',
+  'I was lost in thought, which happens to be a very nice place.',
+  'The traffic light was broken and I took it as a sign.',
+  'I was writing an excuse so good I got distracted perfecting it.',
+  'My phone was updating and decided to do it during my alarm.',
+  'I was in a dream where I was on time, then I woke up.',
+  'The printer jammed and we held a moment of silence for my patience.',
+  'I was negotiating with a very stubborn jar of pickles.',
+  'My morning was stolen by a very persistent rooster with opinions.',
+  'I was reading the back of a cereal box and lost all track of time.',
+  'The dog ate my alarm clock, so I blame the dog, then the clock.',
+  'I was waiting for my toast to pop and it never did.',
+  'My shoes were wet and I had to dry them one at a time.',
+  'I was in a conversation with a very talkative houseplant.',
+  'The bus was on time, but I was not, which is worse for me.',
+  'I was writing a poem about being late and it took too long.',
+  'My brain downloaded a new personality and it is still installing.',
+  'I was watching a squirrel plan its entire weekend and got jealous.',
+  'The elevator was broken so I took the stairs, which were also broken.',
+  'I was in a very long line at the pharmacy for very trivial reasons.',
+  'My cat sat on my keys, which is a felony in some households.',
+  'I was debugging my morning routine and found a very bad bug.',
+  'The coffee was too hot, so I waited, then I was late.',
+  'I was in a dream within a dream within a very deep nap.',
+  'My phone was at 1% and I was at 100% panic.',
+  'I was teaching my cat to fetch and it was going poorly.',
+  'The sun came out and I decided to enjoy it, briefly.',
+  'I was in a meeting that could have been an email, so I left.',
+  'My alarm was set for tomorrow, which is a very common mistake.',
+  'I was writing a very long to-do list and forgot the to-do.',
+  'The dog needed to be fed, the cat needed to be fed, I needed sleep.',
+  'I was in a very confusing dream about being on time.',
+  'My keys were in the fridge, which is a very common place for keys.',
+  'I was waiting for a very slow computer to load a very small file.',
+  'The bus was late, so I was late, so the bus was late again.',
+  'I was in a very long line at the store for a single very small thing.',
+  'My brain decided to take a very long weekend without telling me.',
+  'I was watching a very dramatic sunrise and forgot the time.',
+  'The printer was out of ink, which is a very common problem.',
+  'I was in a very confusing conversation with a very confusing person.',
+  'My shoes were untied and I had to stop and tie them.',
+  'I was writing a very important letter to my very important self.',
+  'The dog was barking at the mailman, so I comforted the dog.',
+  'I was in a very long line at the coffee shop for a very small coffee.',
+  'My phone was updating and I had to wait for it to finish.',
+  'I was in a very deep sleep and did not want to leave it.',
+  'The elevator was very slow, so I took the stairs, which were also slow.',
+  'I was in a very confusing dream about being on time.',
+  'My keys were in the other coat, the one I did not wear today.',
+  'I was waiting for a very slow computer to load a very small file.',
+  'The bus was late, so I was late, so the bus was late again.',
+  'I was in a very long line at the store for a single very small thing.',
+  'My brain decided to take a very long weekend without telling me.',
+  'I was watching a very dramatic sunrise and forgot the time.',
+  'The printer was out of ink, which is a very common problem.',
+  'I was in a very confusing conversation with a very confusing person.',
+  'My shoes were untied and I had to stop and tie them.',
+  'I was writing a very important letter to my very important self.',
+  'The dog was barking at the mailman, so I comforted the dog.',
+  'I was in a very long line at the coffee shop for a very small coffee.',
+  'My phone was updating and I had to wait for it to finish.',
+  'I was in a very deep sleep and did not want to leave it.',
+  'The elevator was very slow, so I took the stairs, which were also slow.',
 ];
 
 function pickTemplate(seed: string): string {
@@ -124,25 +137,11 @@ function pickTemplate(seed: string): string {
 }
 
 function main(): void {
-  let seed = readInput('seed.txt').trim();
-  if (!seed) {
-    const names = readInput('names.txt');
-    if (names) {
-      const firstLine = names.split(/\r?\n/).find((l) => l.trim().length > 0);
-      if (firstLine) seed = firstLine.trim();
-    }
-  }
-  if (!seed) seed = 'late-again-default-seed';
-
+  const seed = readSeed();
   const excuse = pickTemplate(seed);
-
   mkdirSync(OUTPUT_DIR, { recursive: true });
   writeFileSync(join(OUTPUT_DIR, 'excuse.txt'), excuse + '\n', 'utf8');
-  writeFileSync(
-    join(OUTPUT_DIR, 'excuse.json'),
-    JSON.stringify({ seed, excuse }, null, 2) + '\n',
-    'utf8'
-  );
+  writeFileSync(join(OUTPUT_DIR, 'excuse.json'), JSON.stringify({ seed, excuse }, null, 2) + '\n', 'utf8');
 }
 
 main();
