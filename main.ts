@@ -13,73 +13,76 @@ function readInput(name: string): string {
   return '';
 }
 
-function pickSeed(): string {
-  const seed = readInput('seed.txt').trim();
-  if (seed) return seed;
-  const names = readInput('names.txt');
-  if (names) {
-    const first = names.split(/\r?\n/).find((l) => l.trim());
-    if (first) return first.trim();
-  }
-  return 'late-again';
-}
-
-// Stable FNV-1a hash (deterministic, no crypto dependency needed for stability).
-function fnv1a(text: string): number {
+function fnv1a(str: string): number {
   let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
 }
 
-const TEMPLATES: string[] = [
-  'I meant to be here, the traffic had other plans.',
-  'My alarm filed for early retirement without telling me.',
-  'The dog needed a lawyer, so I stayed to be a witness.',
-  'I was here, just in a different timezone of responsibility.',
-  'My GPS said arrive early, then it got philosophical.',
-  'The coffee was brewing a personal statement about lateness.',
-  'I fought traffic and traffic won on points.',
-  'My shoes went on strike over working conditions.',
-  'I was ambushed by a very persuasive pigeon.',
-  'The elevator was writing its memoirs and would not stop.',
-  'I overslept because dreams are non-negotiable.',
-  'My bus was late, so I was late, so the bus was right.',
-  'I was held hostage by a surprisingly long queue.',
-  'The weather and I had a disagreement about priorities.',
-  'I got lost in a building that looked exactly like this one.',
-  'My phone died right as I was leaving, a tragic coincidence.',
-  'I was here, but in spirit, which is close enough.',
-  'The moon told me to stay, and I listen to the moon.',
-  'I was fashionably late, but the fashion police disagreed.',
-  'My cat needed therapy and only I could provide it.',
+const TEMPLATES = [
+  'My {thing} did a {verb} and I lost the {noun}.',
+  'I was {verb}ing my {thing} when the {noun} {verb2}ed.',
+  'The {noun} said {thing}, so I {verb}ed.',
+  'A {thing} {verb2}ed at my {noun} and I panicked.',
+  'I {verb}ed the {thing} but the {noun} filed a complaint.',
+  'My {noun} went on strike because I {verb}ed a {thing}.',
+  'The {thing} {verb}ed itself and blamed my {noun}.',
+  'I told the {noun} I was {verb}ing and it {verb2}ed back.',
+  'A rogue {thing} {verb2}ed my {noun} and I apologized.',
+  'I {verb}ed too hard and the {thing} {verb2}ed away.',
+  'The {noun} {verb2}ed at my {thing} and I did not {verb}.',
+  'My {thing} filed for divorce from my {noun}.',
+  'I {verb}ed the {noun} but the {thing} filed a complaint.',
+  'The {thing} was {verb}ing and my {noun} quit.',
+  'I blamed the {noun} but the {thing} confessed first.',
+  'A {thing} {verb2}ed my {noun} and I blamed the clock.',
+  'I {verb}ed the {thing} but the {noun} was already gone.',
+  'The {noun} {verb2}ed at my {thing} and I {verb}ed back.',
+  'My {thing} went {verb}ing and took my {noun}.',
+  'I {verb}ed a {thing} and the {noun} {verb2}ed in protest.',
 ];
 
-const ENDINGS: string[] = [
-  ' again.',
-  ' for the first time, allegedly.',
-  ' with a clear conscience, mostly.',
-  ' and I regret nothing, legally.',
-  ' despite overwhelming evidence.',
-  ' because the universe said so.',
-];
+const THINGS = ['cat', 'boss', 'printer', 'toaster', 'alarm clock', 'robot', 'plant', 'wifi', 'umbrella', 'elevator'];
+const VERBS = ['chase', 'outsmart', 'impress', 'hide from', 'feed', 'program', 'blame', 'outrun', 'apologize to', 'outsmart'];
+const VERBS2 = ['escape', 'judge', 'reboot', 'explode', 'apologize', 'resign', 'vibrate', 'disagree', 'file a complaint', 'leave'];
+const NOUNS = ['deadline', 'meeting', 'password', 'laptop', 'coffee', 'schedule', 'boss', 'elevator', 'wifi', 'umbrella'];
+
+function pick(hash: number, arr: string[]): string {
+  return arr[hash % arr.length];
+}
 
 function buildExcuse(seed: string): string {
   const h = fnv1a(seed);
-  const t = TEMPLATES[h % TEMPLATES.length];
-  const e = ENDINGS[(h >>> 8) % ENDINGS.length];
-  return t + e;
+  const tpl = TEMPLATES[h % TEMPLATES.length];
+  const thing = pick(h >>> 3, THINGS);
+  const verb = pick(h >>> 5, VERBS);
+  const verb2 = pick(h >>> 7, VERBS2);
+  const noun = pick(h >>> 11, NOUNS);
+  return tpl
+    .replace('{thing}', thing)
+    .replace('{verb}', verb)
+    .replace('{verb2}', verb2)
+    .replace('{noun}', noun);
 }
 
 function main(): void {
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-  const seed = pickSeed();
+  let seed = readInput('seed.txt').trim();
+  if (!seed) {
+    const names = readInput('names.txt');
+    const firstLine = names.split(/\r?\n/).find((l) => l.trim()) || '';
+    seed = firstLine.trim();
+  }
+  if (!seed) seed = 'late-again-default-seed';
+
   const excuse = buildExcuse(seed);
-  writeFileSync(join(OUTPUT_DIR, 'excuse.txt'), excuse + '\n', 'utf8');
-  const payload = JSON.stringify({ seed, excuse }, null, 2) + '\n';
-  writeFileSync(join(OUTPUT_DIR, 'excuse.json'), payload, 'utf8');
+  const payload = JSON.stringify({ seed, excuse }, null, 2);
+
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+  writeFileSync(join(OUTPUT_DIR, 'excuse.txt'), excuse + '\n');
+  writeFileSync(join(OUTPUT_DIR, 'excuse.json'), payload + '\n');
 }
 
 main();
